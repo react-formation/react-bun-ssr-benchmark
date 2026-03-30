@@ -1,0 +1,15 @@
+{
+  "name": "@react-bun-ssr/benchmark-rbssr-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "bun ../../scripts/sync-benchmark-fixtures.ts",
+    "build": "bun run sync && ./node_modules/.bin/rbssr build",
+    "start": "./node_modules/.bin/rbssr start"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-bun-ssr": "0.3.2",
+    "react-dom": "^19.0.0"
+  }
+}

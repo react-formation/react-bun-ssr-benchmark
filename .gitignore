@@ -1,0 +1,13 @@
+# dependencies
+node_modules
+
+# app output
+dist
+.rbssr
+.next
+
+# benchmark output
+results/*.tmp
+
+# system
+.DS_Store

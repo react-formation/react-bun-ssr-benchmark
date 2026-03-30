@@ -1,0 +1,251 @@
+{
+  "generatedAt": "2026-03-30T13:21:39.134Z",
+  "config": {
+    "buildRuns": 5,
+    "warmupRequests": 200,
+    "benchmarkRuns": 5,
+    "concurrency": 50,
+    "durationSeconds": 20
+  },
+  "environment": {
+    "machine": "Apple M1 Pro",
+    "platform": "darwin",
+    "arch": "arm64",
+    "bunVersion": "1.3.10",
+    "nodeVersion": "v22.18.0",
+    "rbssrVersion": "0.3.2",
+    "nextVersion": "15.5.14",
+    "nextMdxVersion": "15.5.14",
+    "autocannonVersion": "8.0.0"
+  },
+  "apps": {
+    "rbssr": {
+      "buildRunsMs": [
+        289.2147079999999,
+        132.12275,
+        123.92379199999993,
+        135.71458299999995,
+        130.6356249999999
+      ],
+      "buildMedianMs": 132.12275,
+      "routes": {
+        "content": {
+          "runs": [
+            {
+              "requestsPerSecond": 5014.992503748125,
+              "latencyAverageMs": 9.466547085201794,
+              "latencyP95Ms": 15
+            },
+            {
+              "requestsPerSecond": 4683.5329341317365,
+              "latencyAverageMs": 10.169202412154531,
+              "latencyP95Ms": 17
+            },
+            {
+              "requestsPerSecond": 5028.23588205897,
+              "latencyAverageMs": 9.438234855637827,
+              "latencyP95Ms": 16
+            },
+            {
+              "requestsPerSecond": 4974.362818590705,
+              "latencyAverageMs": 9.545917598480967,
+              "latencyP95Ms": 15
+            },
+            {
+              "requestsPerSecond": 4958.370814592703,
+              "latencyAverageMs": 9.579326123547377,
+              "latencyP95Ms": 15
+            }
+          ],
+          "medianRequestsPerSecond": 4974.362818590705,
+          "medianLatencyAverageMs": 9.545917598480967,
+          "medianLatencyP95Ms": 15
+        },
+        "data": {
+          "runs": [
+            {
+              "requestsPerSecond": 792.8035982008995,
+              "latencyAverageMs": 62.439737771053956,
+              "latencyP95Ms": 106
+            },
+            {
+              "requestsPerSecond": 726.0369815092453,
+              "latencyAverageMs": 68.22418777533039,
+              "latencyP95Ms": 117
+            },
+            {
+              "requestsPerSecond": 794.0529735132433,
+              "latencyAverageMs": 62.29995594436402,
+              "latencyP95Ms": 104
+            },
+            {
+              "requestsPerSecond": 780.9095452273863,
+              "latencyAverageMs": 63.399718418021244,
+              "latencyP95Ms": 106
+            },
+            {
+              "requestsPerSecond": 761.8881118881119,
+              "latencyAverageMs": 64.98334753818921,
+              "latencyP95Ms": 111
+            }
+          ],
+          "medianRequestsPerSecond": 780.9095452273863,
+          "medianLatencyAverageMs": 63.399718418021244,
+          "medianLatencyP95Ms": 106
+        }
+      }
+    },
+    "nextNode": {
+      "buildRunsMs": [
+        8749.022790999996,
+        7856.949041999993,
+        7288.272125000018,
+        7440.442249999993,
+        7525.872124999994
+      ],
+      "buildMedianMs": 7525.872124999994,
+      "routes": {
+        "content": {
+          "runs": [
+            {
+              "requestsPerSecond": 322.1778221778222,
+              "latencyAverageMs": 153.924496124031,
+              "latencyP95Ms": 202
+            },
+            {
+              "requestsPerSecond": 320.9290709290709,
+              "latencyAverageMs": 154.75112840466926,
+              "latencyP95Ms": 210
+            },
+            {
+              "requestsPerSecond": 338.4115884115884,
+              "latencyAverageMs": 146.7039114391144,
+              "latencyP95Ms": 186
+            },
+            {
+              "requestsPerSecond": 312.5874125874126,
+              "latencyAverageMs": 158.86816874400768,
+              "latencyP95Ms": 222
+            },
+            {
+              "requestsPerSecond": 310.93906093906094,
+              "latencyAverageMs": 159.80497991967871,
+              "latencyP95Ms": 220
+            }
+          ],
+          "medianRequestsPerSecond": 320.9290709290709,
+          "medianLatencyAverageMs": 154.75112840466926,
+          "medianLatencyP95Ms": 210
+        },
+        "data": {
+          "runs": [
+            {
+              "requestsPerSecond": 107.34265734265735,
+              "latencyAverageMs": 460.59888320148906,
+              "latencyP95Ms": 537
+            },
+            {
+              "requestsPerSecond": 108.64135864135865,
+              "latencyAverageMs": 454.408275862069,
+              "latencyP95Ms": 508
+            },
+            {
+              "requestsPerSecond": 109.94005994005994,
+              "latencyAverageMs": 448.38891412994093,
+              "latencyP95Ms": 503
+            },
+            {
+              "requestsPerSecond": 108.79120879120879,
+              "latencyAverageMs": 453.3112947658402,
+              "latencyP95Ms": 577
+            },
+            {
+              "requestsPerSecond": 107.6923076923077,
+              "latencyAverageMs": 458.6127087198516,
+              "latencyP95Ms": 526
+            }
+          ],
+          "medianRequestsPerSecond": 108.64135864135865,
+          "medianLatencyAverageMs": 454.408275862069,
+          "medianLatencyP95Ms": 526
+        }
+      }
+    },
+    "nextBun": {
+      "buildRunsMs": [
+        9364.953499999945,
+        9216.52787499997,
+        9075.893250000023,
+        8921.569582999975,
+        8625.758708000008
+      ],
+      "buildMedianMs": 9075.893250000023,
+      "routes": {
+        "content": {
+          "runs": [
+            {
+              "requestsPerSecond": 396.5087281795511,
+              "latencyAverageMs": 124.9954716981132,
+              "latencyP95Ms": 166
+            },
+            {
+              "requestsPerSecond": 431.3686313686314,
+              "latencyAverageMs": 115.11614173228347,
+              "latencyP95Ms": 161
+            },
+            {
+              "requestsPerSecond": 452.04795204795204,
+              "latencyAverageMs": 109.88519337016575,
+              "latencyP95Ms": 136
+            },
+            {
+              "requestsPerSecond": 424.57542457542456,
+              "latencyAverageMs": 116.66858823529412,
+              "latencyP95Ms": 159
+            },
+            {
+              "requestsPerSecond": 439.5604395604396,
+              "latencyAverageMs": 112.92,
+              "latencyP95Ms": 142
+            }
+          ],
+          "medianRequestsPerSecond": 431.3686313686314,
+          "medianLatencyAverageMs": 115.11614173228347,
+          "medianLatencyP95Ms": 159
+        },
+        "data": {
+          "runs": [
+            {
+              "requestsPerSecond": 154.418372441338,
+              "latencyAverageMs": 321.93824765599743,
+              "latencyP95Ms": 411
+            },
+            {
+              "requestsPerSecond": 157.0929070929071,
+              "latencyAverageMs": 317.17201907790144,
+              "latencyP95Ms": 372
+            },
+            {
+              "requestsPerSecond": 161.63836163836163,
+              "latencyAverageMs": 307.59332509270706,
+              "latencyP95Ms": 350
+            },
+            {
+              "requestsPerSecond": 149.7002997002997,
+              "latencyAverageMs": 332.79245912579245,
+              "latencyP95Ms": 430
+            },
+            {
+              "requestsPerSecond": 149.77533699450822,
+              "latencyAverageMs": 330.71066666666667,
+              "latencyP95Ms": 423
+            }
+          ],
+          "medianRequestsPerSecond": 154.418372441338,
+          "medianLatencyAverageMs": 321.93824765599743,
+          "medianLatencyP95Ms": 411
+        }
+      }
+    }
+  }
+}
