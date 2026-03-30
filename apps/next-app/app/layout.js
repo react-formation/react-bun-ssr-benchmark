@@ -1,7 +1,7 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Next.js benchmark app",
+  title: "Next.js 16 benchmark app",
   description: "Small benchmark app for markdown and local JSON SSR measurements.",
 };
 
@@ -13,7 +13,7 @@ export default function RootLayout({ children }) {
           <header className="header">
             <div>
               <p className="eyebrow">Benchmark app</p>
-              <h1 className="title">Next.js</h1>
+              <h1 className="title">Next.js 16</h1>
             </div>
 
             <nav className="nav" aria-label="Benchmark routes">

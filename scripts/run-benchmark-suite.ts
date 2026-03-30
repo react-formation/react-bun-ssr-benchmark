@@ -1,4 +1,5 @@
 import path from "node:path";
+import { existsSync, readdirSync } from "node:fs";
 import autocannon from "autocannon";
 import hdr from "hdr-histogram-js";
 import {
@@ -22,11 +23,11 @@ import {
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const BENCHMARK_CONFIG: BenchmarkConfig = {
-  buildRuns: Number(process.env.BENCH_BUILD_RUNS ?? "5"),
+  buildRuns: Number(process.env.BENCH_BUILD_RUNS ?? "4"),
   warmupRequests: Number(process.env.BENCH_WARMUP_REQUESTS ?? "200"),
   benchmarkRuns: Number(process.env.BENCH_BENCHMARK_RUNS ?? "5"),
-  concurrency: Number(process.env.BENCH_CONCURRENCY ?? "50"),
-  durationSeconds: Number(process.env.BENCH_DURATION_SECONDS ?? "20"),
+  concurrency: Number(process.env.BENCH_CONCURRENCY ?? "100"),
+  durationSeconds: Number(process.env.BENCH_DURATION_SECONDS ?? "30"),
 };
 const REQUEST_HEADERS = {
   "accept-encoding": "identity",
@@ -43,6 +44,14 @@ interface StartedServer {
   port: number;
 }
 
+type SupportedNodeMajor = 22 | 24;
+
+interface NodeRuntime {
+  major: SupportedNodeMajor;
+  binaryPath: string;
+  version: string;
+}
+
 function inheritedEnv(extra: Record<string, string> = {}): Record<string, string> {
   return {
     ...process.env,
@@ -50,6 +59,105 @@ function inheritedEnv(extra: Record<string, string> = {}): Record<string, string
     NEXT_TELEMETRY_DISABLED: "1",
     CI: "1",
     ...extra,
+  };
+}
+
+function parseNodeVersionDirectoryName(value: string): [number, number, number] | null {
+  const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(value);
+  if (!match) {
+    return null;
+  }
+
+  return [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  ];
+}
+
+function compareNodeVersionDirectoryNamesDesc(left: string, right: string): number {
+  const leftParts = parseNodeVersionDirectoryName(left);
+  const rightParts = parseNodeVersionDirectoryName(right);
+
+  if (!leftParts || !rightParts) {
+    return right.localeCompare(left);
+  }
+
+  for (let index = 0; index < leftParts.length; index += 1) {
+    const difference = rightParts[index]! - leftParts[index]!;
+    if (difference !== 0) {
+      return difference;
+    }
+  }
+
+  return 0;
+}
+
+function readNodeRuntimeVersion(nodeBinaryPath: string): string {
+  const result = Bun.spawnSync({
+    cmd: [nodeBinaryPath, "--version"],
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+
+  if (result.exitCode !== 0) {
+    throw commandFailure([nodeBinaryPath, "--version"], result.stderr, result.stdout);
+  }
+
+  return new TextDecoder().decode(result.stdout).trim();
+}
+
+function resolveNodeBinaryPath(major: SupportedNodeMajor): string {
+  const envVar = `BENCH_NODE${major}_BIN`;
+  const explicitPath = process.env[envVar];
+
+  if (explicitPath) {
+    if (!existsSync(explicitPath)) {
+      throw new Error(`${envVar} points to a missing file: ${explicitPath}`);
+    }
+
+    return explicitPath;
+  }
+
+  const homeDir = process.env.HOME;
+  const nodeVersionsDir = homeDir
+    ? path.join(homeDir, ".nvm", "versions", "node")
+    : "";
+
+  if (nodeVersionsDir && existsSync(nodeVersionsDir)) {
+    const matchingVersionDir = readdirSync(nodeVersionsDir)
+      .filter(versionDir => parseNodeVersionDirectoryName(versionDir)?.[0] === major)
+      .sort(compareNodeVersionDirectoryNamesDesc)
+      .at(0);
+
+    if (matchingVersionDir) {
+      return path.join(nodeVersionsDir, matchingVersionDir, "bin", "node");
+    }
+  }
+
+  throw new Error(
+    `Unable to find Node ${major}. Install it under ~/.nvm/versions/node or set ${envVar}.`,
+  );
+}
+
+function resolveNodeRuntime(major: SupportedNodeMajor): NodeRuntime {
+  const binaryPath = resolveNodeBinaryPath(major);
+  const version = readNodeRuntimeVersion(binaryPath);
+
+  if (!version.startsWith(`v${major}.`)) {
+    throw new Error(`Expected ${binaryPath} to be Node ${major}, but it reported ${version}.`);
+  }
+
+  return {
+    major,
+    binaryPath,
+    version,
+  };
+}
+
+function buildNodeRuntimeEnv(nodeRuntime: NodeRuntime): Record<string, string> {
+  return {
+    PATH: `${path.dirname(nodeRuntime.binaryPath)}:${process.env.HOME ?? ""}/.bun/bin:${process.env.PATH ?? ""}`,
   };
 }
 
@@ -461,32 +569,37 @@ async function readMachineLabel(): Promise<string> {
   return "unknown machine";
 }
 
-async function buildEnvironment() {
+async function buildEnvironment(nodeRuntimes: {
+  node22: NodeRuntime;
+  node24: NodeRuntime;
+}) {
   const paths = getBenchmarkFixturePaths(ROOT);
   const nodeModulesDir = path.join(ROOT, "node_modules");
-  const nodeVersionResult = Bun.spawnSync({
-    cmd: ["node", "--version"],
-    stdout: "pipe",
-    stderr: "pipe",
-  });
 
   return {
     machine: await readMachineLabel(),
     platform: process.platform,
     arch: process.arch,
     bunVersion: Bun.version,
-    nodeVersion: nodeVersionResult.exitCode === 0
-      ? new TextDecoder().decode(nodeVersionResult.stdout).trim()
-      : "unknown",
+    node22Version: nodeRuntimes.node22.version,
+    node24Version: nodeRuntimes.node24.version,
     rbssrVersion: await readInstalledPackageVersion([
       path.join(paths.rbssrAppDir, "node_modules/react-bun-ssr/package.json"),
       path.join(nodeModulesDir, "react-bun-ssr/package.json"),
     ]),
-    nextVersion: await readInstalledPackageVersion([
+    next15Version: await readInstalledPackageVersion([
+      path.join(paths.next15AppDir, "node_modules/next/package.json"),
+      path.join(nodeModulesDir, "next/package.json"),
+    ]),
+    next15MdxVersion: await readInstalledPackageVersion([
+      path.join(paths.next15AppDir, "node_modules/@next/mdx/package.json"),
+      path.join(nodeModulesDir, "@next/mdx/package.json"),
+    ]),
+    next16Version: await readInstalledPackageVersion([
       path.join(paths.nextAppDir, "node_modules/next/package.json"),
       path.join(nodeModulesDir, "next/package.json"),
     ]),
-    nextMdxVersion: await readInstalledPackageVersion([
+    next16MdxVersion: await readInstalledPackageVersion([
       path.join(paths.nextAppDir, "node_modules/@next/mdx/package.json"),
       path.join(nodeModulesDir, "@next/mdx/package.json"),
     ]),
@@ -503,10 +616,12 @@ async function runAppBenchmarks(options: {
   defaultPort: number;
   startCommand: (port: number) => string[];
   cleanPaths: string[];
+  env?: Record<string, string>;
 }): Promise<RawAppBenchmark> {
   console.log(`[bench] ${options.name}: selecting port and building`);
   const port = await findAvailablePort(options.defaultPort);
   const portEnv = {
+    ...options.env,
     PORT: String(port),
   };
   const buildRunsMs = await runBuildSeries({
@@ -541,42 +656,84 @@ async function runAppBenchmarks(options: {
 
 async function main(): Promise<void> {
   const paths = getBenchmarkFixturePaths(ROOT);
+  const nodeRuntimes = {
+    node22: resolveNodeRuntime(22),
+    node24: resolveNodeRuntime(24),
+  };
   console.log("[bench] syncing fixtures");
+  console.log(`[bench] using Node 22 ${nodeRuntimes.node22.version} at ${nodeRuntimes.node22.binaryPath}`);
+  console.log(`[bench] using Node 24 ${nodeRuntimes.node24.version} at ${nodeRuntimes.node24.binaryPath}`);
   await syncBenchmarkFixtures(ROOT);
   await ensureDir(paths.resultsDir);
 
   try {
     const raw = {
       rbssr: await runAppBenchmarks({
-        name: "rbssr benchmark app",
+        name: 'rbssr benchmark app',
         appDir: paths.rbssrAppDir,
-        buildCommand: ["bun", "run", "build"],
+        buildCommand: ['bun', 'run', 'build'],
         defaultPort: 4300,
-        startCommand: () => ["bun", "run", "start"],
-        cleanPaths: ["dist", ".rbssr"],
+        startCommand: () => ['bun', 'run', 'start'],
+        cleanPaths: ['dist', '.rbssr'],
       }),
-      nextNode: await runAppBenchmarks({
-        name: "Next.js benchmark app (Node)",
-        appDir: paths.nextAppDir,
-        buildCommand: ["bun", "run", "build:node"],
+      next15Node22: await runAppBenchmarks({
+        name: 'Next.js 15 benchmark app (Node 22)',
+        appDir: paths.next15AppDir,
+        buildCommand: ['bun', 'run', 'build:node'],
         defaultPort: 4301,
-        startCommand: () => ["bun", "run", "start:node"],
-        cleanPaths: [".next"],
+        startCommand: () => ['bun', 'run', 'start:node'],
+        cleanPaths: ['.next'],
+        env: buildNodeRuntimeEnv(nodeRuntimes.node22),
       }),
-      nextBun: await runAppBenchmarks({
-        name: "Next.js benchmark app (Bun)",
-        appDir: paths.nextAppDir,
-        buildCommand: ["bun", "run", "build:bun"],
+      next15Node24: await runAppBenchmarks({
+        name: 'Next.js 15 benchmark app (Node 24)',
+        appDir: paths.next15AppDir,
+        buildCommand: ['bun', 'run', 'build:node'],
         defaultPort: 4302,
-        startCommand: () => ["bun", "run", "start:bun"],
-        cleanPaths: [".next"],
+        startCommand: () => ['bun', 'run', 'start:node'],
+        cleanPaths: ['.next'],
+        env: buildNodeRuntimeEnv(nodeRuntimes.node24),
+      }),
+      next15Bun: await runAppBenchmarks({
+        name: 'Next.js 15 benchmark app (Bun)',
+        appDir: paths.next15AppDir,
+        buildCommand: ['bun', 'run', 'build:bun'],
+        defaultPort: 4303,
+        startCommand: () => ['bun', 'run', 'start:bun'],
+        cleanPaths: ['.next'],
+      }),
+      next16Node22: await runAppBenchmarks({
+        name: 'Next.js 16 benchmark app (Node 22)',
+        appDir: paths.nextAppDir,
+        buildCommand: ['bun', 'run', 'build:node'],
+        defaultPort: 4304,
+        startCommand: () => ['bun', 'run', 'start:node'],
+        cleanPaths: ['.next'],
+        env: buildNodeRuntimeEnv(nodeRuntimes.node22),
+      }),
+      next16Node24: await runAppBenchmarks({
+        name: 'Next.js 16 benchmark app (Node 24)',
+        appDir: paths.nextAppDir,
+        buildCommand: ['bun', 'run', 'build:node'],
+        defaultPort: 4305,
+        startCommand: () => ['bun', 'run', 'start:node'],
+        cleanPaths: ['.next'],
+        env: buildNodeRuntimeEnv(nodeRuntimes.node24),
+      }),
+      next16Bun: await runAppBenchmarks({
+        name: 'Next.js 16 benchmark app (Bun)',
+        appDir: paths.nextAppDir,
+        buildCommand: ['bun', 'run', 'build:bun'],
+        defaultPort: 4306,
+        startCommand: () => ['bun', 'run', 'start:bun'],
+        cleanPaths: ['.next'],
       }),
     };
 
     const report = createBenchmarkReport({
       generatedAt: new Date().toISOString(),
       config: BENCHMARK_CONFIG,
-      environment: await buildEnvironment(),
+      environment: await buildEnvironment(nodeRuntimes),
       raw,
     });
     const summaryMarkdown = renderBenchmarkSummaryMarkdown(report);
@@ -589,6 +746,7 @@ async function main(): Promise<void> {
     await Promise.all([
       removePath(path.join(paths.rbssrAppDir, "dist")),
       removePath(path.join(paths.rbssrAppDir, ".rbssr")),
+      removePath(path.join(paths.next15AppDir, ".next")),
       removePath(path.join(paths.nextAppDir, ".next")),
     ]);
   }

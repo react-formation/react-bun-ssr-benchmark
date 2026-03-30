@@ -1,0 +1,19 @@
+{
+  "name": "@react-bun-ssr/benchmark-next15-app",
+  "private": true,
+  "scripts": {
+    "sync": "bun ../../scripts/sync-benchmark-fixtures.ts",
+    "build:node": "bun run sync && node ./node_modules/next/dist/bin/next build",
+    "start:node": "node ./node_modules/next/dist/bin/next start -p ${PORT:-4101}",
+    "build:bun": "bun run sync && bun ./node_modules/next/dist/bin/next build",
+    "start:bun": "bun ./node_modules/next/dist/bin/next start -p ${PORT:-4102}"
+  },
+  "dependencies": {
+    "@mdx-js/loader": "3.1.1",
+    "@mdx-js/react": "3.1.1",
+    "@next/mdx": "15.5.14",
+    "next": "15.5.14",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

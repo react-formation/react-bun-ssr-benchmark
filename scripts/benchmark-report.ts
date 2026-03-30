@@ -1,3 +1,12 @@
+export type BenchmarkAppKey =
+  | "rbssr"
+  | "next15Node22"
+  | "next15Node24"
+  | "next15Bun"
+  | "next16Node22"
+  | "next16Node24"
+  | "next16Bun";
+
 export interface BenchmarkConfig {
   buildRuns: number;
   warmupRequests: number;
@@ -11,10 +20,13 @@ export interface BenchmarkEnvironment {
   platform: string;
   arch: string;
   bunVersion: string;
-  nodeVersion: string;
+  node22Version: string;
+  node24Version: string;
   rbssrVersion: string;
-  nextVersion: string;
-  nextMdxVersion: string;
+  next15Version: string;
+  next15MdxVersion: string;
+  next16Version: string;
+  next16MdxVersion: string;
   autocannonVersion: string;
 }
 
@@ -48,16 +60,42 @@ export interface AppBenchmarkSummary {
   };
 }
 
+export interface BenchmarkAppMap<T> {
+  rbssr: T;
+  next15Node22: T;
+  next15Node24: T;
+  next15Bun: T;
+  next16Node22: T;
+  next16Node24: T;
+  next16Bun: T;
+}
+
 export interface BenchmarkReport {
   generatedAt: string;
   config: BenchmarkConfig;
   environment: BenchmarkEnvironment;
-  apps: {
-    rbssr: AppBenchmarkSummary;
-    nextNode: AppBenchmarkSummary;
-    nextBun: AppBenchmarkSummary;
-  };
+  apps: BenchmarkAppMap<AppBenchmarkSummary>;
 }
+
+const APP_ORDER: BenchmarkAppKey[] = [
+  "rbssr",
+  "next15Node22",
+  "next15Node24",
+  "next15Bun",
+  "next16Node22",
+  "next16Node24",
+  "next16Bun",
+];
+
+const APP_LABELS: Record<BenchmarkAppKey, string> = {
+  rbssr: "rbssr",
+  next15Node22: "Next.js 15 (Node 22)",
+  next15Node24: "Next.js 15 (Node 24)",
+  next15Bun: "Next.js 15 (Bun)",
+  next16Node22: "Next.js 16 (Node 22)",
+  next16Node24: "Next.js 16 (Node 24)",
+  next16Bun: "Next.js 16 (Bun)",
+};
 
 export function median(values: number[]): number {
   if (values.length === 0) {
@@ -83,45 +121,35 @@ export function summarizeRouteRuns(runs: RouteBenchmarkRun[]): RouteBenchmarkSum
   };
 }
 
+function summarizeApp(app: RawAppBenchmark): AppBenchmarkSummary {
+  return {
+    buildRunsMs: app.buildRunsMs,
+    buildMedianMs: median(app.buildRunsMs),
+    routes: {
+      content: summarizeRouteRuns(app.routes.content),
+      data: summarizeRouteRuns(app.routes.data),
+    },
+  };
+}
+
 export function createBenchmarkReport(options: {
   generatedAt: string;
   config: BenchmarkConfig;
   environment: BenchmarkEnvironment;
-  raw: {
-    rbssr: RawAppBenchmark;
-    nextNode: RawAppBenchmark;
-    nextBun: RawAppBenchmark;
-  };
+  raw: BenchmarkAppMap<RawAppBenchmark>;
 }): BenchmarkReport {
   return {
     generatedAt: options.generatedAt,
     config: options.config,
     environment: options.environment,
     apps: {
-      rbssr: {
-        buildRunsMs: options.raw.rbssr.buildRunsMs,
-        buildMedianMs: median(options.raw.rbssr.buildRunsMs),
-        routes: {
-          content: summarizeRouteRuns(options.raw.rbssr.routes.content),
-          data: summarizeRouteRuns(options.raw.rbssr.routes.data),
-        },
-      },
-      nextNode: {
-        buildRunsMs: options.raw.nextNode.buildRunsMs,
-        buildMedianMs: median(options.raw.nextNode.buildRunsMs),
-        routes: {
-          content: summarizeRouteRuns(options.raw.nextNode.routes.content),
-          data: summarizeRouteRuns(options.raw.nextNode.routes.data),
-        },
-      },
-      nextBun: {
-        buildRunsMs: options.raw.nextBun.buildRunsMs,
-        buildMedianMs: median(options.raw.nextBun.buildRunsMs),
-        routes: {
-          content: summarizeRouteRuns(options.raw.nextBun.routes.content),
-          data: summarizeRouteRuns(options.raw.nextBun.routes.data),
-        },
-      },
+      rbssr: summarizeApp(options.raw.rbssr),
+      next15Node22: summarizeApp(options.raw.next15Node22),
+      next15Node24: summarizeApp(options.raw.next15Node24),
+      next15Bun: summarizeApp(options.raw.next15Bun),
+      next16Node22: summarizeApp(options.raw.next16Node22),
+      next16Node24: summarizeApp(options.raw.next16Node24),
+      next16Bun: summarizeApp(options.raw.next16Bun),
     },
   };
 }
@@ -134,19 +162,36 @@ function formatMetric(value: number): string {
   return value.toFixed(2);
 }
 
+function renderBuildTable(apps: BenchmarkAppMap<AppBenchmarkSummary>): string {
+  const rows = APP_ORDER
+    .map(appKey => `| ${APP_LABELS[appKey]} | ${formatSecondsFromMs(apps[appKey].buildMedianMs)} |`)
+    .join("\n");
+
+  return `## Build
+
+| App | Median clean build (s) |
+| --- | ---: |
+${rows}
+`;
+}
+
 function renderRouteTable(options: {
   title: string;
-  rbssr: RouteBenchmarkSummary;
-  nextNode: RouteBenchmarkSummary;
-  nextBun: RouteBenchmarkSummary;
+  apps: BenchmarkAppMap<AppBenchmarkSummary>;
+  routeKey: keyof AppBenchmarkSummary["routes"];
 }): string {
+  const rows = APP_ORDER
+    .map(appKey => {
+      const route = options.apps[appKey].routes[options.routeKey];
+      return `| ${APP_LABELS[appKey]} | ${formatMetric(route.medianRequestsPerSecond)} | ${formatMetric(route.medianLatencyAverageMs)} | ${formatMetric(route.medianLatencyP95Ms)} |`;
+    })
+    .join("\n");
+
   return `### ${options.title}
 
 | App | req/s | avg latency (ms) | p95 latency (ms) |
 | --- | ---: | ---: | ---: |
-| rbssr | ${formatMetric(options.rbssr.medianRequestsPerSecond)} | ${formatMetric(options.rbssr.medianLatencyAverageMs)} | ${formatMetric(options.rbssr.medianLatencyP95Ms)} |
-| Next.js (Node) | ${formatMetric(options.nextNode.medianRequestsPerSecond)} | ${formatMetric(options.nextNode.medianLatencyAverageMs)} | ${formatMetric(options.nextNode.medianLatencyP95Ms)} |
-| Next.js (Bun) | ${formatMetric(options.nextBun.medianRequestsPerSecond)} | ${formatMetric(options.nextBun.medianLatencyAverageMs)} | ${formatMetric(options.nextBun.medianLatencyP95Ms)} |
+${rows}
 `;
 }
 
@@ -158,31 +203,23 @@ export function renderBenchmarkSummaryMarkdown(report: BenchmarkReport): string 
 - Generated at: ${report.generatedAt}
 - Machine: ${environment.machine}
 - Platform: ${environment.platform} (${environment.arch})
-- Versions: rbssr ${environment.rbssrVersion}, Next.js ${environment.nextVersion}, @next/mdx ${environment.nextMdxVersion}, Bun ${environment.bunVersion}, Node ${environment.nodeVersion}, autocannon ${environment.autocannonVersion}
+- Versions: rbssr ${environment.rbssrVersion}, Next.js 15 ${environment.next15Version}, @next/mdx 15 ${environment.next15MdxVersion}, Next.js 16 ${environment.next16Version}, @next/mdx 16 ${environment.next16MdxVersion}, Bun ${environment.bunVersion}, Node 22 ${environment.node22Version}, Node 24 ${environment.node24Version}, autocannon ${environment.autocannonVersion}
 - Config: ${report.config.buildRuns} clean builds per app, ${report.config.benchmarkRuns} warm benchmark runs per route, ${report.config.warmupRequests} warm-up requests per route, concurrency ${report.config.concurrency}, duration ${report.config.durationSeconds}s
 
-## Build
-
-| App | Median clean build (s) |
-| --- | ---: |
-| rbssr | ${formatSecondsFromMs(apps.rbssr.buildMedianMs)} |
-| Next.js (Node) | ${formatSecondsFromMs(apps.nextNode.buildMedianMs)} |
-| Next.js (Bun) | ${formatSecondsFromMs(apps.nextBun.buildMedianMs)} |
+${renderBuildTable(apps)}
 
 ## Warm serve
 
 ${renderRouteTable({
   title: "/content",
-  rbssr: apps.rbssr.routes.content,
-  nextNode: apps.nextNode.routes.content,
-  nextBun: apps.nextBun.routes.content,
+  apps,
+  routeKey: "content",
 })}
 
 ${renderRouteTable({
   title: "/data",
-  rbssr: apps.rbssr.routes.data,
-  nextNode: apps.nextNode.routes.data,
-  nextBun: apps.nextBun.routes.data,
+  apps,
+  routeKey: "data",
 })}
 `;
 }

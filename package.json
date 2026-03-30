@@ -5,11 +5,12 @@
   "description": "Standalone benchmark suite for react-bun-ssr vs Next.js on Bun and Node.",
   "workspaces": [
     "apps/next-app",
+    "apps/next15-app",
     "apps/rbssr-app"
   ],
   "engines": {
     "bun": ">=1.3.10",
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "bench:sync": "bun run scripts/sync-benchmark-fixtures.ts",

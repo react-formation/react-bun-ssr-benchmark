@@ -3,8 +3,12 @@
 Standalone benchmark suite for a small, honest comparison between:
 
 - `react-bun-ssr` on Bun
-- Next.js on Node
-- Next.js on Bun
+- Next.js 15 on Node 22
+- Next.js 15 on Node 24
+- Next.js 15 on Bun
+- Next.js 16 on Node 22
+- Next.js 16 on Node 24
+- Next.js 16 on Bun
 
 The suite benchmarks two production routes:
 
@@ -23,6 +27,8 @@ bun run bench:run:quick
 bun run bench:report
 ```
 
+Node-based rows auto-discover Node 22 and Node 24 from `~/.nvm/versions/node`. You can override either binary with `BENCH_NODE22_BIN` or `BENCH_NODE24_BIN`.
+
 `bench:run` writes:
 
 - `results/rbssr-vs-next.latest.json`
@@ -32,6 +38,7 @@ bun run bench:report
 
 - `fixtures/`: canonical markdown and JSON benchmark fixtures
 - `apps/rbssr-app/`: Bun-native `react-bun-ssr` benchmark app
-- `apps/next-app/`: Next.js App Router benchmark app
+- `apps/next-app/`: Next.js 16 App Router benchmark app
+- `apps/next15-app/`: Next.js 15 App Router benchmark app
 - `scripts/`: fixture sync, benchmark runner, and report helpers
 - `results/`: generated benchmark reports

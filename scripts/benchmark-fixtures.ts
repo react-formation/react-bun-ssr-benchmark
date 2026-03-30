@@ -13,8 +13,11 @@ export interface BenchmarkFixturePaths {
   sharedContentFile: string;
   sharedDataFile: string;
   nextAppDir: string;
+  next15AppDir: string;
   nextContentFile: string;
   nextDataFile: string;
+  next15ContentFile: string;
+  next15DataFile: string;
   rbssrAppDir: string;
   rbssrContentRouteFile: string;
   rbssrDataFile: string;
@@ -50,6 +53,7 @@ export function getBenchmarkFixturePaths(rootDir = ROOT): BenchmarkFixturePaths 
   const fixturesDir = path.join(rootDir, "fixtures");
   const appsDir = path.join(rootDir, "apps");
   const nextAppDir = path.join(appsDir, "next-app");
+  const next15AppDir = path.join(appsDir, "next15-app");
   const rbssrAppDir = path.join(appsDir, "rbssr-app");
   const resultsDir = path.join(rootDir, "results");
 
@@ -59,8 +63,11 @@ export function getBenchmarkFixturePaths(rootDir = ROOT): BenchmarkFixturePaths 
     sharedContentFile: path.join(fixturesDir, "content-benchmark.md"),
     sharedDataFile: path.join(fixturesDir, "data-benchmark.json"),
     nextAppDir,
+    next15AppDir,
     nextContentFile: path.join(nextAppDir, "benchmark-content.mdx"),
     nextDataFile: path.join(nextAppDir, "benchmark-data.json"),
+    next15ContentFile: path.join(next15AppDir, "benchmark-content.mdx"),
+    next15DataFile: path.join(next15AppDir, "benchmark-data.json"),
     rbssrAppDir,
     rbssrContentRouteFile: path.join(rbssrAppDir, "app/routes/content.md"),
     rbssrDataFile: path.join(rbssrAppDir, "benchmark-data.json"),
@@ -126,19 +133,35 @@ export async function syncBenchmarkFixtures(rootDir = ROOT): Promise<void> {
   const paths = getBenchmarkFixturePaths(rootDir);
   const { contentMarkdown, dataJson } = await readSharedBenchmarkFixtures(rootDir);
   const nextContentMdx = renderNextBenchmarkMdx(contentMarkdown);
+  const nextTargets = [
+    {
+      appDir: paths.nextAppDir,
+      contentFile: paths.nextContentFile,
+      dataFile: paths.nextDataFile,
+    },
+    {
+      appDir: paths.next15AppDir,
+      contentFile: paths.next15ContentFile,
+      dataFile: paths.next15DataFile,
+    },
+  ];
 
   await Promise.all([
     ensureDir(path.dirname(paths.rbssrContentRouteFile)),
     ensureDir(path.dirname(paths.rbssrDataFile)),
-    ensureDir(path.dirname(paths.nextContentFile)),
-    ensureDir(path.dirname(paths.nextDataFile)),
+    ...nextTargets.flatMap(target => [
+      ensureDir(path.dirname(target.contentFile)),
+      ensureDir(path.dirname(target.dataFile)),
+    ]),
   ]);
 
   await Promise.all([
-    removePath(path.join(paths.nextAppDir, "benchmark-content.md")),
+    ...nextTargets.map(target => removePath(path.join(target.appDir, "benchmark-content.md"))),
     writeTextIfChanged(paths.rbssrContentRouteFile, contentMarkdown),
     writeTextIfChanged(paths.rbssrDataFile, dataJson),
-    writeTextIfChanged(paths.nextContentFile, nextContentMdx),
-    writeTextIfChanged(paths.nextDataFile, dataJson),
+    ...nextTargets.flatMap(target => [
+      writeTextIfChanged(target.contentFile, nextContentMdx),
+      writeTextIfChanged(target.dataFile, dataJson),
+    ]),
   ]);
 }
