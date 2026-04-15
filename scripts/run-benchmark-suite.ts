@@ -14,9 +14,16 @@ import {
   syncBenchmarkFixtures,
 } from "./benchmark-fixtures.ts";
 import {
+  appendBenchmarkHistoryEntry,
   createBenchmarkReport,
+  renderBenchmarkHistoryMarkdown,
   renderBenchmarkSummaryMarkdown,
+  type BenchmarkAppKey,
+  type BenchmarkAppMap,
   type BenchmarkConfig,
+  type BenchmarkEnvironment,
+  type BenchmarkHistory,
+  type BenchmarkReport,
   type RawAppBenchmark,
   type RouteBenchmarkRun,
 } from "./benchmark-report.ts";
@@ -33,6 +40,26 @@ const REQUEST_HEADERS = {
   "accept-encoding": "identity",
 } as const;
 const FETCH_TIMEOUT_MS = 10_000;
+const BENCHMARK_APP_KEYS: BenchmarkAppKey[] = [
+  "rbssr",
+  "next15Node22",
+  "next15Node24",
+  "next15Bun",
+  "next16Node22",
+  "next16Node24",
+  "next16Bun",
+];
+const BENCHMARK_APP_ALIASES: Record<string, BenchmarkAppKey[]> = {
+  all: BENCHMARK_APP_KEYS,
+  bun: ["rbssr", "next15Bun", "next16Bun"],
+  node: ["next15Node22", "next15Node24", "next16Node22", "next16Node24"],
+};
+const NODE_BACKED_APP_KEYS = new Set<BenchmarkAppKey>([
+  "next15Node22",
+  "next15Node24",
+  "next16Node22",
+  "next16Node24",
+]);
 
 hdr.initWebAssemblySync();
 
@@ -60,6 +87,52 @@ function inheritedEnv(extra: Record<string, string> = {}): Record<string, string
     CI: "1",
     ...extra,
   };
+}
+
+function parseBenchmarkAppKeys(value: string | undefined): Set<BenchmarkAppKey> {
+  if (!value) {
+    return new Set(BENCHMARK_APP_KEYS);
+  }
+
+  const requestedAppKeys = new Set<BenchmarkAppKey>();
+  const entries = value
+    .split(",")
+    .map(entry => entry.trim())
+    .filter(Boolean);
+
+  for (const entry of entries) {
+    const alias = BENCHMARK_APP_ALIASES[entry];
+    if (alias) {
+      alias.forEach(appKey => requestedAppKeys.add(appKey));
+      continue;
+    }
+
+    if (BENCHMARK_APP_KEYS.includes(entry as BenchmarkAppKey)) {
+      requestedAppKeys.add(entry as BenchmarkAppKey);
+      continue;
+    }
+
+    throw new Error(
+      `Unknown BENCH_APP_KEYS entry "${entry}". Use one of: ${[
+        ...Object.keys(BENCHMARK_APP_ALIASES),
+        ...BENCHMARK_APP_KEYS,
+      ].join(", ")}.`,
+    );
+  }
+
+  if (requestedAppKeys.size === 0) {
+    throw new Error("BENCH_APP_KEYS did not select any benchmark apps.");
+  }
+
+  return requestedAppKeys;
+}
+
+function isFullBenchmarkSelection(appKeys: Set<BenchmarkAppKey>): boolean {
+  return BENCHMARK_APP_KEYS.every(appKey => appKeys.has(appKey));
+}
+
+function needsNodeRuntimes(appKeys: Set<BenchmarkAppKey>): boolean {
+  return BENCHMARK_APP_KEYS.some(appKey => appKeys.has(appKey) && NODE_BACKED_APP_KEYS.has(appKey));
 }
 
 function parseNodeVersionDirectoryName(value: string): [number, number, number] | null {
@@ -534,6 +607,64 @@ async function readInstalledPackageVersion(candidates: string[]): Promise<string
   return "unknown";
 }
 
+async function readPreviousReport(reportPath: string): Promise<BenchmarkReport | null> {
+  try {
+    return JSON.parse(await readText(reportPath)) as BenchmarkReport;
+  } catch (error) {
+    if (
+      error instanceof Error
+      && (
+        error.message.includes("No such file")
+        || error.message.includes("ENOENT")
+      )
+    ) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+async function readPreviousHistory(historyPath: string): Promise<BenchmarkHistory> {
+  try {
+    return JSON.parse(await readText(historyPath)) as BenchmarkHistory;
+  } catch (error) {
+    if (
+      error instanceof Error
+      && (
+        error.message.includes("No such file")
+        || error.message.includes("ENOENT")
+      )
+    ) {
+      return { entries: [] };
+    }
+
+    throw error;
+  }
+}
+
+function rawBenchmarkFromReport(report: BenchmarkReport): BenchmarkAppMap<RawAppBenchmark> {
+  const entries = BENCHMARK_APP_KEYS.map(appKey => {
+    const app = report.apps[appKey];
+    return [appKey, {
+      buildRunsMs: app.buildRunsMs,
+      routes: {
+        content: app.routes.content.runs,
+        data: app.routes.data.runs,
+      },
+    }];
+  });
+
+  return Object.fromEntries(entries) as BenchmarkAppMap<RawAppBenchmark>;
+}
+
+function assertCompleteRawBenchmarkMap(raw: Partial<BenchmarkAppMap<RawAppBenchmark>>): asserts raw is BenchmarkAppMap<RawAppBenchmark> {
+  const missingAppKeys = BENCHMARK_APP_KEYS.filter(appKey => !raw[appKey]);
+  if (missingAppKeys.length > 0) {
+    throw new Error(`Missing benchmark results for: ${missingAppKeys.join(", ")}.`);
+  }
+}
+
 async function findAvailablePort(startPort: number): Promise<number> {
   for (let port = startPort; port < startPort + 100; port += 1) {
     const result = Bun.spawnSync({
@@ -569,9 +700,12 @@ async function readMachineLabel(): Promise<string> {
   return "unknown machine";
 }
 
-async function buildEnvironment(nodeRuntimes: {
-  node22: NodeRuntime;
-  node24: NodeRuntime;
+async function buildEnvironment(options: {
+  nodeRuntimes?: {
+    node22: NodeRuntime;
+    node24: NodeRuntime;
+  };
+  previousEnvironment?: BenchmarkEnvironment;
 }) {
   const paths = getBenchmarkFixturePaths(ROOT);
   const nodeModulesDir = path.join(ROOT, "node_modules");
@@ -581,8 +715,8 @@ async function buildEnvironment(nodeRuntimes: {
     platform: process.platform,
     arch: process.arch,
     bunVersion: Bun.version,
-    node22Version: nodeRuntimes.node22.version,
-    node24Version: nodeRuntimes.node24.version,
+    node22Version: options.nodeRuntimes?.node22.version ?? options.previousEnvironment?.node22Version ?? "not run",
+    node24Version: options.nodeRuntimes?.node24.version ?? options.previousEnvironment?.node24Version ?? "not run",
     rbssrVersion: await readInstalledPackageVersion([
       path.join(paths.rbssrAppDir, "node_modules/react-bun-ssr/package.json"),
       path.join(nodeModulesDir, "react-bun-ssr/package.json"),
@@ -656,27 +790,51 @@ async function runAppBenchmarks(options: {
 
 async function main(): Promise<void> {
   const paths = getBenchmarkFixturePaths(ROOT);
-  const nodeRuntimes = {
-    node22: resolveNodeRuntime(22),
-    node24: resolveNodeRuntime(24),
-  };
+  const selectedAppKeys = parseBenchmarkAppKeys(process.env.BENCH_APP_KEYS);
+  const isPartialRun = !isFullBenchmarkSelection(selectedAppKeys);
+  const previousReport = isPartialRun ? await readPreviousReport(paths.latestJsonFile) : null;
+  if (isPartialRun && !previousReport) {
+    throw new Error(`BENCH_APP_KEYS=${process.env.BENCH_APP_KEYS} requires an existing report at ${paths.latestJsonFile}.`);
+  }
+
+  const nodeRuntimes = needsNodeRuntimes(selectedAppKeys)
+    ? {
+      node22: resolveNodeRuntime(22),
+      node24: resolveNodeRuntime(24),
+    }
+    : undefined;
+  const raw: Partial<BenchmarkAppMap<RawAppBenchmark>> = previousReport
+    ? rawBenchmarkFromReport(previousReport)
+    : {};
+
   console.log("[bench] syncing fixtures");
-  console.log(`[bench] using Node 22 ${nodeRuntimes.node22.version} at ${nodeRuntimes.node22.binaryPath}`);
-  console.log(`[bench] using Node 24 ${nodeRuntimes.node24.version} at ${nodeRuntimes.node24.binaryPath}`);
+  console.log(`[bench] selected apps: ${Array.from(selectedAppKeys).join(", ")}`);
+  if (nodeRuntimes) {
+    console.log(`[bench] using Node 22 ${nodeRuntimes.node22.version} at ${nodeRuntimes.node22.binaryPath}`);
+    console.log(`[bench] using Node 24 ${nodeRuntimes.node24.version} at ${nodeRuntimes.node24.binaryPath}`);
+  } else if (previousReport) {
+    console.log("[bench] preserving Node-backed rows from previous report");
+  }
   await syncBenchmarkFixtures(ROOT);
   await ensureDir(paths.resultsDir);
 
   try {
-    const raw = {
-      rbssr: await runAppBenchmarks({
+    if (selectedAppKeys.has("rbssr")) {
+      raw.rbssr = await runAppBenchmarks({
         name: 'rbssr benchmark app',
         appDir: paths.rbssrAppDir,
         buildCommand: ['bun', 'run', 'build'],
         defaultPort: 4300,
         startCommand: () => ['bun', 'run', 'start'],
         cleanPaths: ['dist', '.rbssr'],
-      }),
-      next15Node22: await runAppBenchmarks({
+      });
+    }
+
+    if (selectedAppKeys.has("next15Node22")) {
+      if (!nodeRuntimes) {
+        throw new Error("Node runtimes were not resolved for next15Node22.");
+      }
+      raw.next15Node22 = await runAppBenchmarks({
         name: 'Next.js 15 benchmark app (Node 22)',
         appDir: paths.next15AppDir,
         buildCommand: ['bun', 'run', 'build:node'],
@@ -684,8 +842,14 @@ async function main(): Promise<void> {
         startCommand: () => ['bun', 'run', 'start:node'],
         cleanPaths: ['.next'],
         env: buildNodeRuntimeEnv(nodeRuntimes.node22),
-      }),
-      next15Node24: await runAppBenchmarks({
+      });
+    }
+
+    if (selectedAppKeys.has("next15Node24")) {
+      if (!nodeRuntimes) {
+        throw new Error("Node runtimes were not resolved for next15Node24.");
+      }
+      raw.next15Node24 = await runAppBenchmarks({
         name: 'Next.js 15 benchmark app (Node 24)',
         appDir: paths.next15AppDir,
         buildCommand: ['bun', 'run', 'build:node'],
@@ -693,16 +857,25 @@ async function main(): Promise<void> {
         startCommand: () => ['bun', 'run', 'start:node'],
         cleanPaths: ['.next'],
         env: buildNodeRuntimeEnv(nodeRuntimes.node24),
-      }),
-      next15Bun: await runAppBenchmarks({
+      });
+    }
+
+    if (selectedAppKeys.has("next15Bun")) {
+      raw.next15Bun = await runAppBenchmarks({
         name: 'Next.js 15 benchmark app (Bun)',
         appDir: paths.next15AppDir,
         buildCommand: ['bun', 'run', 'build:bun'],
         defaultPort: 4303,
         startCommand: () => ['bun', 'run', 'start:bun'],
         cleanPaths: ['.next'],
-      }),
-      next16Node22: await runAppBenchmarks({
+      });
+    }
+
+    if (selectedAppKeys.has("next16Node22")) {
+      if (!nodeRuntimes) {
+        throw new Error("Node runtimes were not resolved for next16Node22.");
+      }
+      raw.next16Node22 = await runAppBenchmarks({
         name: 'Next.js 16 benchmark app (Node 22)',
         appDir: paths.nextAppDir,
         buildCommand: ['bun', 'run', 'build:node'],
@@ -710,8 +883,14 @@ async function main(): Promise<void> {
         startCommand: () => ['bun', 'run', 'start:node'],
         cleanPaths: ['.next'],
         env: buildNodeRuntimeEnv(nodeRuntimes.node22),
-      }),
-      next16Node24: await runAppBenchmarks({
+      });
+    }
+
+    if (selectedAppKeys.has("next16Node24")) {
+      if (!nodeRuntimes) {
+        throw new Error("Node runtimes were not resolved for next16Node24.");
+      }
+      raw.next16Node24 = await runAppBenchmarks({
         name: 'Next.js 16 benchmark app (Node 24)',
         appDir: paths.nextAppDir,
         buildCommand: ['bun', 'run', 'build:node'],
@@ -719,28 +898,43 @@ async function main(): Promise<void> {
         startCommand: () => ['bun', 'run', 'start:node'],
         cleanPaths: ['.next'],
         env: buildNodeRuntimeEnv(nodeRuntimes.node24),
-      }),
-      next16Bun: await runAppBenchmarks({
+      });
+    }
+
+    if (selectedAppKeys.has("next16Bun")) {
+      raw.next16Bun = await runAppBenchmarks({
         name: 'Next.js 16 benchmark app (Bun)',
         appDir: paths.nextAppDir,
         buildCommand: ['bun', 'run', 'build:bun'],
         defaultPort: 4306,
         startCommand: () => ['bun', 'run', 'start:bun'],
         cleanPaths: ['.next'],
-      }),
-    };
+      });
+    }
+    assertCompleteRawBenchmarkMap(raw);
 
     const report = createBenchmarkReport({
       generatedAt: new Date().toISOString(),
       config: BENCHMARK_CONFIG,
-      environment: await buildEnvironment(nodeRuntimes),
+      environment: await buildEnvironment({
+        nodeRuntimes,
+        previousEnvironment: previousReport?.environment,
+      }),
+      benchmarkedAppKeys: Array.from(selectedAppKeys),
       raw,
     });
+    const history = appendBenchmarkHistoryEntry(
+      await readPreviousHistory(paths.historyJsonFile),
+      report,
+    );
     const summaryMarkdown = renderBenchmarkSummaryMarkdown(report);
+    const historyMarkdown = renderBenchmarkHistoryMarkdown(history);
 
     await Promise.all([
       writeText(paths.latestJsonFile, `${JSON.stringify(report, null, 2)}\n`),
       writeText(paths.latestMarkdownFile, summaryMarkdown),
+      writeText(paths.historyJsonFile, `${JSON.stringify(history, null, 2)}\n`),
+      writeText(paths.historyMarkdownFile, historyMarkdown),
     ]);
   } finally {
     await Promise.all([

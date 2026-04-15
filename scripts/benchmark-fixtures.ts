@@ -24,6 +24,8 @@ export interface BenchmarkFixturePaths {
   resultsDir: string;
   latestJsonFile: string;
   latestMarkdownFile: string;
+  historyJsonFile: string;
+  historyMarkdownFile: string;
 }
 
 export interface BenchmarkFixtureMetadata {
@@ -74,6 +76,8 @@ export function getBenchmarkFixturePaths(rootDir = ROOT): BenchmarkFixturePaths 
     resultsDir,
     latestJsonFile: path.join(resultsDir, "rbssr-vs-next.latest.json"),
     latestMarkdownFile: path.join(resultsDir, "rbssr-vs-next.latest.md"),
+    historyJsonFile: path.join(resultsDir, "rbssr-vs-next.history.json"),
+    historyMarkdownFile: path.join(resultsDir, "rbssr-vs-next.history.md"),
   };
 }
 

@@ -15,6 +15,7 @@
   "scripts": {
     "bench:sync": "bun run scripts/sync-benchmark-fixtures.ts",
     "bench:run": "bun run scripts/run-benchmark-suite.ts",
+    "bench:run:bun": "BENCH_APP_KEYS=bun bun run scripts/run-benchmark-suite.ts",
     "bench:run:quick": "BENCH_BUILD_RUNS=1 BENCH_BENCHMARK_RUNS=1 BENCH_WARMUP_REQUESTS=5 BENCH_DURATION_SECONDS=2 bun run scripts/run-benchmark-suite.ts",
     "bench:report": "bun run scripts/render-benchmark-report.ts"
   },

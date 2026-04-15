@@ -1,0 +1,280 @@
+{
+  "entries": [
+    {
+      "generatedAt": "2026-03-30T18:22:52.094Z",
+      "config": {
+        "buildRuns": 4,
+        "warmupRequests": 200,
+        "benchmarkRuns": 5,
+        "concurrency": 100,
+        "durationSeconds": 30
+      },
+      "environment": {
+        "machine": "Apple M1 Pro",
+        "platform": "darwin",
+        "arch": "arm64",
+        "bunVersion": "1.3.10",
+        "node22Version": "v22.18.0",
+        "node24Version": "v24.14.1",
+        "rbssrVersion": "0.4.0",
+        "next15Version": "15.5.14",
+        "next15MdxVersion": "15.5.14",
+        "next16Version": "16.2.1",
+        "next16MdxVersion": "16.2.1",
+        "autocannonVersion": "8.0.0"
+      },
+      "benchmarkedAppKeys": [
+        "rbssr",
+        "next15Node22",
+        "next15Node24",
+        "next15Bun",
+        "next16Node22",
+        "next16Node24",
+        "next16Bun"
+      ],
+      "apps": {
+        "rbssr": {
+          "buildMedianMs": 161.74179200000006,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 3686.684420772304,
+              "medianLatencyAverageMs": 26.61154151767978,
+              "medianLatencyP95Ms": 50
+            },
+            "data": {
+              "medianRequestsPerSecond": 640.9060626249168,
+              "medianLatencyAverageMs": 155.0589397089397,
+              "medianLatencyP95Ms": 230
+            }
+          }
+        },
+        "next15Node22": {
+          "buildMedianMs": 10075.122624999989,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 261.98869304955105,
+              "medianLatencyAverageMs": 379.1207159177456,
+              "medianLatencyP95Ms": 417
+            },
+            "data": {
+              "medianRequestsPerSecond": 84.83033932135729,
+              "medianLatencyAverageMs": 1155.0780392156862,
+              "medianLatencyP95Ms": 1195
+            }
+          }
+        },
+        "next15Node24": {
+          "buildMedianMs": 9229.57254100003,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 349.86693280106454,
+              "medianLatencyAverageMs": 283.9262147000095,
+              "medianLatencyP95Ms": 316
+            },
+            "data": {
+              "medianRequestsPerSecond": 104.28856382978724,
+              "medianLatencyAverageMs": 944.2081606630538,
+              "medianLatencyP95Ms": 985
+            }
+          }
+        },
+        "next15Bun": {
+          "buildMedianMs": 11544.667270999984,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 349.1852344529431,
+              "medianLatencyAverageMs": 284.2895238095238,
+              "medianLatencyP95Ms": 332
+            },
+            "data": {
+              "medianRequestsPerSecond": 122.87994679082142,
+              "medianLatencyAverageMs": 803.9586038961039,
+              "medianLatencyP95Ms": 903
+            }
+          }
+        },
+        "next16Node22": {
+          "buildMedianMs": 3195.5706040000077,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 362.017310252996,
+              "medianLatencyAverageMs": 274.3484137931035,
+              "medianLatencyP95Ms": 320
+            },
+            "data": {
+              "medianRequestsPerSecond": 137.3253493013972,
+              "medianLatencyAverageMs": 718.9142441860465,
+              "medianLatencyP95Ms": 770
+            }
+          }
+        },
+        "next16Node24": {
+          "buildMedianMs": 3131.0440630000085,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 517.2700099634673,
+              "medianLatencyAverageMs": 192.20243980738363,
+              "medianLatencyP95Ms": 231
+            },
+            "data": {
+              "medianRequestsPerSecond": 170.2262142381903,
+              "medianLatencyAverageMs": 580.8057455540355,
+              "medianLatencyP95Ms": 626
+            }
+          }
+        },
+        "next16Bun": {
+          "buildMedianMs": 3157.914645999903,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 434.40717369644636,
+              "medianLatencyAverageMs": 228.90802752293578,
+              "medianLatencyP95Ms": 280
+            },
+            "data": {
+              "medianRequestsPerSecond": 179.34241115908335,
+              "medianLatencyAverageMs": 548.9716666666667,
+              "medianLatencyP95Ms": 610
+            }
+          }
+        }
+      }
+    },
+    {
+      "generatedAt": "2026-04-15T19:00:12.255Z",
+      "config": {
+        "buildRuns": 4,
+        "warmupRequests": 200,
+        "benchmarkRuns": 5,
+        "concurrency": 100,
+        "durationSeconds": 30
+      },
+      "environment": {
+        "machine": "Apple M1 Pro",
+        "platform": "darwin",
+        "arch": "arm64",
+        "bunVersion": "1.3.12",
+        "node22Version": "v22.18.0",
+        "node24Version": "v24.14.1",
+        "rbssrVersion": "0.4.0",
+        "next15Version": "15.5.14",
+        "next15MdxVersion": "15.5.14",
+        "next16Version": "16.2.1",
+        "next16MdxVersion": "16.2.1",
+        "autocannonVersion": "8.0.0"
+      },
+      "benchmarkedAppKeys": [
+        "rbssr",
+        "next15Bun",
+        "next16Bun"
+      ],
+      "apps": {
+        "rbssr": {
+          "buildMedianMs": 127.04268749999997,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 4939.5201599466845,
+              "medianLatencyAverageMs": 19.732708199817857,
+              "medianLatencyP95Ms": 24
+            },
+            "data": {
+              "medianRequestsPerSecond": 874.1086304565144,
+              "medianLatencyAverageMs": 113.63384415980482,
+              "medianLatencyP95Ms": 158
+            }
+          }
+        },
+        "next15Node22": {
+          "buildMedianMs": 10075.122624999989,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 261.98869304955105,
+              "medianLatencyAverageMs": 379.1207159177456,
+              "medianLatencyP95Ms": 417
+            },
+            "data": {
+              "medianRequestsPerSecond": 84.83033932135729,
+              "medianLatencyAverageMs": 1155.0780392156862,
+              "medianLatencyP95Ms": 1195
+            }
+          }
+        },
+        "next15Node24": {
+          "buildMedianMs": 9229.57254100003,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 349.86693280106454,
+              "medianLatencyAverageMs": 283.9262147000095,
+              "medianLatencyP95Ms": 316
+            },
+            "data": {
+              "medianRequestsPerSecond": 104.28856382978724,
+              "medianLatencyAverageMs": 944.2081606630538,
+              "medianLatencyP95Ms": 985
+            }
+          }
+        },
+        "next15Bun": {
+          "buildMedianMs": 8618.057145999977,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 492.8404928404928,
+              "medianLatencyAverageMs": 202.10932432432432,
+              "medianLatencyP95Ms": 226
+            },
+            "data": {
+              "medianRequestsPerSecond": 159.84015984015983,
+              "medianLatencyAverageMs": 618.6880600125027,
+              "medianLatencyP95Ms": 683
+            }
+          }
+        },
+        "next16Node22": {
+          "buildMedianMs": 3195.5706040000077,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 362.017310252996,
+              "medianLatencyAverageMs": 274.3484137931035,
+              "medianLatencyP95Ms": 320
+            },
+            "data": {
+              "medianRequestsPerSecond": 137.3253493013972,
+              "medianLatencyAverageMs": 718.9142441860465,
+              "medianLatencyP95Ms": 770
+            }
+          }
+        },
+        "next16Node24": {
+          "buildMedianMs": 3131.0440630000085,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 517.2700099634673,
+              "medianLatencyAverageMs": 192.20243980738363,
+              "medianLatencyP95Ms": 231
+            },
+            "data": {
+              "medianRequestsPerSecond": 170.2262142381903,
+              "medianLatencyAverageMs": 580.8057455540355,
+              "medianLatencyP95Ms": 626
+            }
+          }
+        },
+        "next16Bun": {
+          "buildMedianMs": 2116.63902100001,
+          "routes": {
+            "content": {
+              "medianRequestsPerSecond": 587.9453879453879,
+              "medianLatencyAverageMs": 168.98787947439965,
+              "medianLatencyP95Ms": 194
+            },
+            "data": {
+              "medianRequestsPerSecond": 236.25166444740347,
+              "medianLatencyAverageMs": 421.6153304213048,
+              "medianLatencyP95Ms": 483
+            }
+          }
+        }
+      }
+    }
+  ]
+}

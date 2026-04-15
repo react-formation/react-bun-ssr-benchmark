@@ -23,16 +23,21 @@ This project intentionally benchmarks the published `react-bun-ssr` package inst
 bun install
 bun run bench:sync
 bun run bench:run
+bun run bench:run:bun
 bun run bench:run:quick
 bun run bench:report
 ```
 
 Node-based rows auto-discover Node 22 and Node 24 from `~/.nvm/versions/node`. You can override either binary with `BENCH_NODE22_BIN` or `BENCH_NODE24_BIN`.
 
+Use `BENCH_APP_KEYS=bun bun run bench:run` or `bun run bench:run:bun` to rerun only Bun-backed rows and preserve the previous Node-backed rows from the latest JSON report.
+
 `bench:run` writes:
 
 - `results/rbssr-vs-next.latest.json`
 - `results/rbssr-vs-next.latest.md`
+- `results/rbssr-vs-next.history.json`
+- `results/rbssr-vs-next.history.md`
 
 ## Layout
 
